@@ -1,0 +1,27 @@
+# Secrets & environment
+.env
+.env.local
+*.env
+Jarvis-AI/.env.local
+Jarvis-AI/local.properties
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Android / Gradle build outputs
+Jarvis-AI/.gradle/
+Jarvis-AI/build/
+Jarvis-AI/app/build/
+Jarvis-AI/.kotlin/
+*.apk
+*.aab
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+KMS/
