@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+
+    <!-- Subtle dark-cyan outer ambient glow -->
+    <path
+        android:fillColor="#1A00E5FF"
+        android:pathData="M128,16 C189.86,16 240,66.14 240,128 C240,189.86 189.86,240 128,240 C66.14,240 16,189.86 16,128 C16,66.14 66.14,16 128,16 Z" />
+
+    <!-- Outer helmet crimson shell -->
+    <path
+        android:fillColor="#9B111E"
+        android:strokeColor="#D9363E"
+        android:strokeWidth="2.5"
+        android:pathData="M128,26
+            C160,26 184,42 194,68
+            L200,104
+            L202,138
+            L190,174
+            L172,208
+            L150,228
+            L106,228
+            L84,208
+            L66,174
+            L54,138
+            L56,104
+            L62,68
+            C72,42 96,26 128,26 Z" />
+
+    <!-- Left and right ear caps (gold accent) -->
+    <path
+        android:fillColor="#C99A2E"
+        android:pathData="M54,116 L60,112 L60,152 L54,146 Z" />
+    <path
+        android:fillColor="#C99A2E"
+        android:pathData="M202,116 L196,112 L196,152 L202,146 Z" />
+
+    <!-- Forehead crimson ridge -->
+    <path
+        android:fillColor="#7A0B16"
+        android:pathData="M108,30 L148,30 L142,68 L114,68 Z" />
+
+    <!-- Center forehead highlight -->
+    <path
+        android:fillColor="#C4252E"
+        android:pathData="M120,30 L136,30 L133,66 L123,66 Z" />
+
+    <!-- Main gold faceplate -->
+    <path
+        android:fillColor="#E2B13C"
+        android:strokeColor="#F7D560"
+        android:strokeWidth="1.8"
+        android:pathData="M86,62
+            L108,58
+            L114,72
+            L142,72
+            L148,58
+            L170,62
+            L182,92
+            L178,128
+            L184,142
+            L170,178
+            L156,204
+            L146,216
+            L110,216
+            L100,204
+            L86,178
+            L72,142
+            L78,128
+            L74,92 Z" />
+
+    <!-- Darker gold cheek shading (left & right) -->
+    <path
+        android:fillColor="#B8861B"
+        android:pathData="M74,92 L92,102 L94,132 L78,128 Z" />
+    <path
+        android:fillColor="#B8861B"
+        android:pathData="M182,92 L164,102 L162,132 L178,128 Z" />
+
+    <!-- Lower cheek armor contour lines -->
+    <path
+        android:fillColor="#9E7114"
+        android:pathData="M72,142 L98,154 L106,184 L86,178 Z" />
+    <path
+        android:fillColor="#9E7114"
+        android:pathData="M184,142 L158,154 L150,184 L170,178 Z" />
+
+    <!-- Chin dark gold plate -->
+    <path
+        android:fillColor="#C49324"
+        android:pathData="M104,196 L152,196 L146,216 L110,216 Z" />
+
+    <!-- Subtle gold brow ridge line -->
+    <path
+        android:strokeColor="#6B4D0A"
+        android:strokeWidth="2.5"
+        android:fillColor="#00000000"
+        android:pathData="M82,108 L114,120 L142,120 L174,108" />
+
+    <!-- Nose bridge line -->
+    <path
+        android:strokeColor="#8A6412"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M114,120 L110,164 L146,164 L142,120" />
+
+    <!-- Faceplate jaw/mouth seam -->
+    <path
+        android:strokeColor="#4A2E05"
+        android:strokeWidth="3.5"
+        android:fillColor="#00000000"
+        android:pathData="M96,178 L110,174 L146,174 L160,178" />
+
+    <!-- Mouth slit -->
+    <path
+        android:fillColor="#261703"
+        android:pathData="M108,186 L148,186 L146,191 L110,191 Z" />
+
+    <!-- Left eye socket shadow -->
+    <path
+        android:fillColor="#0B2229"
+        android:pathData="M82,118 L114,126 L112,137 L84,132 Z" />
+
+    <!-- Right eye socket shadow -->
+    <path
+        android:fillColor="#0B2229"
+        android:pathData="M174,118 L142,126 L144,137 L172,132 Z" />
+
+    <!-- Left eye glowing cyan core -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M85,121 L111,128 L110,134 L86,130 Z" />
+
+    <!-- Right eye glowing cyan core -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M171,121 L145,128 L146,134 L170,130 Z" />
+
+    <!-- Left eye hot white center -->
+    <path
+        android:fillColor="#E0FBFF"
+        android:pathData="M89,124 L107,129 L106,131 L90,128 Z" />
+
+    <!-- Right eye hot white center -->
+    <path
+        android:fillColor="#E0FBFF"
+        android:pathData="M167,124 L149,129 L150,131 L166,128 Z" />
+
+</vector>
