@@ -47,6 +47,21 @@ object CommandHandler {
     private const val TAG = "CommandHandler"
     private var torchEnabled = false
 
+    private val FAMILY_CONTACTS = mapOf(
+        "father" to ("Father" to "9655864563"),
+        "dad" to ("Father" to "9655864563"),
+        "daddy" to ("Father" to "9655864563"),
+        "appa" to ("Father" to "9655864563"),
+        "mother" to ("Mother" to "6374411748"),
+        "mom" to ("Mother" to "6374411748"),
+        "mummy" to ("Mother" to "6374411748"),
+        "amma" to ("Mother" to "6374411748"),
+        "sister" to ("Sister" to "8072774392"),
+        "sis" to ("Sister" to "8072774392"),
+        "akka" to ("Sister" to "8072774392"),
+        "thangachi" to ("Sister" to "8072774392")
+    )
+
     private val APP_ALIASES = mapOf(
         "whatsapp" to listOf("com.whatsapp", "com.whatsapp.w4b"),
         "youtube" to listOf("com.google.android.youtube"),
@@ -173,6 +188,10 @@ object CommandHandler {
             // --- Phone Call / Dial ---
             if (text.startsWith("call ") || text.startsWith("dial ")) {
                 val target = text.removePrefix("call ").removePrefix("dial ").trim()
+                val contact = resolveFamilyContact(target)
+                if (contact != null) {
+                    return makeCall(ctx, contact.second, contact.first)
+                }
                 val digits = target.filter { it.isDigit() || it == '+' }
                 if (digits.length >= 3) {
                     return makeCall(ctx, digits)
@@ -189,7 +208,10 @@ object CommandHandler {
                     .removePrefix("text ")
                     .trim()
                 val parts = cleaned.split(" saying ", limit = 2)
-                val number = parts[0].filter { it.isDigit() || it == '+' }
+                val recipient = parts[0].trim()
+                val contact = resolveFamilyContact(recipient)
+                val number = contact?.second ?: recipient.filter { it.isDigit() || it == '+' }
+                val label = contact?.first ?: number
                 val body = if (parts.size > 1) parts[1].trim() else ""
                 val smsUri = Uri.parse("smsto:$number")
                 val intent = Intent(Intent.ACTION_SENDTO, smsUri).apply {
@@ -197,7 +219,7 @@ object CommandHandler {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 ctx.startActivity(intent)
-                return CommandResult(true, if (number.isNotEmpty()) "Opening message to $number." else "Opening Messages.")
+                return CommandResult(true, if (number.isNotEmpty()) "Opening message to $label." else "Opening Messages.")
             }
 
             // --- Alarm & Timer ---
@@ -371,7 +393,18 @@ object CommandHandler {
         ctx.startActivity(intent)
     }
 
-    private fun makeCall(ctx: Context, number: String): CommandResult {
+    private fun resolveFamilyContact(rawTarget: String): Pair<String, String>? {
+        val cleaned = rawTarget
+            .trim()
+            .lowercase(Locale.getDefault())
+            .removePrefix("my ")
+            .trim()
+        return FAMILY_CONTACTS[cleaned] ?: FAMILY_CONTACTS.entries.firstOrNull { (alias, _) ->
+            cleaned.contains(alias)
+        }?.value
+    }
+
+    private fun makeCall(ctx: Context, number: String, displayName: String = number): CommandResult {
         val hasPermission = ContextCompat.checkSelfPermission(
             ctx,
             Manifest.permission.CALL_PHONE
@@ -383,7 +416,7 @@ object CommandHandler {
         ctx.startActivity(intent)
         return CommandResult(
             true,
-            if (hasPermission) "Calling $number." else "Opening dialer with $number."
+            if (hasPermission) "Calling $displayName." else "Opening dialer for $displayName."
         )
     }
 
