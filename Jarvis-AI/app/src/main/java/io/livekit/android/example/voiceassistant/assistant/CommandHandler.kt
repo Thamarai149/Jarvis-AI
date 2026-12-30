@@ -1,6 +1,8 @@
 package io.livekit.android.example.voiceassistant.assistant
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -19,6 +21,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
@@ -222,7 +225,138 @@ object CommandHandler {
                 return CommandResult(true, if (number.isNotEmpty()) "Opening message to $label." else "Opening Messages.")
             }
 
+            // --- WhatsApp Direct Message ---
+            if (text.startsWith("whatsapp ") || text.startsWith("send whatsapp to ") || text.startsWith("message on whatsapp ")) {
+                val cleaned = text
+                    .removePrefix("send whatsapp to ")
+                    .removePrefix("message on whatsapp ")
+                    .removePrefix("whatsapp ")
+                    .trim()
+                val parts = cleaned.split(" saying ", limit = 2)
+                val recipient = parts[0].trim()
+                val body = if (parts.size > 1) parts[1].trim() else ""
+                val contact = resolveFamilyContact(recipient)
+                val rawNumber = contact?.second ?: recipient.filter { it.isDigit() }
+                val label = contact?.first ?: rawNumber
+                if (rawNumber.length >= 10) {
+                    val waNumber = if (rawNumber.length == 10) "91$rawNumber" else rawNumber
+                    val url = if (body.isNotEmpty()) {
+                        "https://wa.me/$waNumber?text=${Uri.encode(body)}"
+                    } else {
+                        "https://wa.me/$waNumber"
+                    }
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                        setPackage("com.whatsapp")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    return try {
+                        ctx.startActivity(intent)
+                        CommandResult(true, "Opening WhatsApp chat with $label.")
+                    } catch (_: Exception) {
+                        openIntent(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        CommandResult(true, "Opening WhatsApp link for $label.")
+                    }
+                } else {
+                    openAppByName(ctx, "whatsapp")
+                    return CommandResult(true, "Opening WhatsApp.")
+                }
+            }
+
+            // --- Ringer Mode (Normal / Vibrate / Silent) ---
+            when {
+                text.contains("vibrate mode") || text == "ringer vibrate" -> {
+                    val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    am.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+                    return CommandResult(true, "Switched to vibrate mode.")
+                }
+                text.contains("silent mode") || text == "ringer silent" -> {
+                    val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    return try {
+                        am.ringerMode = AudioManager.RINGER_MODE_SILENT
+                        CommandResult(true, "Switched to silent mode.")
+                    } catch (_: SecurityException) {
+                        openIntent(ctx, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                        CommandResult(true, "Please allow Do Not Disturb access for silent mode.")
+                    }
+                }
+                text.contains("ring mode") || text.contains("normal mode") || text == "ringer normal" -> {
+                    val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    am.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                    return CommandResult(true, "Switched to normal ring mode.")
+                }
+            }
+
+            // --- Clipboard ---
+            if (text.startsWith("copy ") || text.startsWith("clipboard ")) {
+                val content = rawText.trim()
+                    .replaceFirst(Regex("^(copy|clipboard)\\s+", RegexOption.IGNORE_CASE), "")
+                    .trim()
+                if (content.isNotEmpty()) {
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("Jarvis AI", content))
+                    return CommandResult(true, "Copied to clipboard.")
+                }
+            }
+
+            // --- Email Shortcut ---
+            if (text.startsWith("send email to ") || text.startsWith("email ")) {
+                val cleaned = rawText.trim()
+                    .replaceFirst(Regex("^(send email to|email)\\s+", RegexOption.IGNORE_CASE), "")
+                    .trim()
+                val emailParts = cleaned.split(Regex("\\s+subject\\s+", RegexOption.IGNORE_CASE), limit = 2)
+                val recipient = emailParts[0].trim()
+                val subject = if (emailParts.size > 1) emailParts[1].trim() else ""
+                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(recipient)}")).apply {
+                    if (subject.isNotEmpty()) putExtra(Intent.EXTRA_SUBJECT, subject)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                ctx.startActivity(intent)
+                return CommandResult(true, "Opening email composer for $recipient.")
+            }
+
+            // --- Calendar Event ---
+            if (text.startsWith("add event ") || text.startsWith("create event ") || text.startsWith("schedule ")) {
+                val title = rawText.trim()
+                    .replaceFirst(Regex("^(add event|create event|schedule)\\s+", RegexOption.IGNORE_CASE), "")
+                    .trim()
+                val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).apply {
+                    putExtra(CalendarContract.Events.TITLE, title)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                ctx.startActivity(intent)
+                return CommandResult(true, "Opening Calendar to add $title.")
+            }
+
+            // --- Weather ---
+            if (text == "weather" || text.startsWith("weather in ")) {
+                val query = if (text.startsWith("weather in ")) {
+                    "weather in ${text.removePrefix("weather in ").trim()}"
+                } else {
+                    "weather"
+                }
+                openIntent(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}")))
+                return CommandResult(true, "Opening weather forecast.")
+            }
+
+            // --- Open Website ---
+            if (text.startsWith("open website ") || text.startsWith("visit ")) {
+                val rawUrl = text.removePrefix("open website ").removePrefix("visit ").trim()
+                val url = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) rawUrl else "https://$rawUrl"
+                openIntent(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                return CommandResult(true, "Opening $rawUrl.")
+            }
+
             // --- Alarm & Timer ---
+            if (text.contains("show alarms") || text.contains("list alarms")) {
+                openIntent(ctx, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+                return CommandResult(true, "Showing your alarms.")
+            }
+            if (text.contains("show timers") || text.contains("list timers")) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    openIntent(ctx, Intent(AlarmClock.ACTION_SHOW_TIMERS))
+                    return CommandResult(true, "Showing your timers.")
+                }
+            }
             if (text.contains("set alarm") || text.contains("wake me up")) {
                 return setAlarmFromText(ctx, text)
             }
@@ -303,7 +437,20 @@ object CommandHandler {
                 }
             }
 
-            // --- Camera ---
+            // --- Camera (Photo / Selfie / Video) ---
+            if (text.contains("record video") || text.contains("open video camera")) {
+                openIntent(ctx, Intent(MediaStore.ACTION_VIDEO_CAPTURE))
+                return CommandResult(true, "Opening video camera.")
+            }
+            if (text.contains("take selfie") || text.contains("open selfie")) {
+                val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                    putExtra("android.intent.extras.CAMERA_FACING", 1)
+                    putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                ctx.startActivity(intent)
+                return CommandResult(true, "Opening selfie camera.")
+            }
             if (text.contains("open camera") || text.contains("take photo") || text.contains("take a photo")) {
                 openIntent(ctx, Intent(MediaStore.ACTION_IMAGE_CAPTURE))
                 return CommandResult(true, "Opening camera.")
