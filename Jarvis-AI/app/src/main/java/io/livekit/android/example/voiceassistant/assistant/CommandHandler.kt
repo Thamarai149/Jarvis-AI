@@ -399,8 +399,10 @@ object CommandHandler {
             .lowercase(Locale.getDefault())
             .removePrefix("my ")
             .trim()
-        return FAMILY_CONTACTS[cleaned] ?: FAMILY_CONTACTS.entries.firstOrNull { (alias, _) ->
-            cleaned.contains(alias)
+        FAMILY_CONTACTS[cleaned]?.let { return it }
+        val words = cleaned.split(Regex("""[\s,.'-]+""")).filter { it.isNotEmpty() }.toSet()
+        return FAMILY_CONTACTS.entries.firstOrNull { (alias, _) ->
+            alias in words
         }?.value
     }
 
